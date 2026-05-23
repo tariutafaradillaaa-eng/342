@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SLITHER STUDIO ▲ Idle Visual Novel Simulator</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305050a'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2300f0ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ff2bf2'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23fff145'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --c-cyan:#00f0ff;--c-mag:#ff2bf2;--c-yel:#fff145;--c-grn:#33ff88;--c-red:#ff2a6d;--c-pur:#a86bff;
+  --bg-0:#04040a;--bg-1:#08081a;--bg-2:#0e0e22;--bg-3:#15152e;--bg-4:#1d1d3d;
+  --txt:#cfd2ff;--txt-dim:#7a7ec0;--bd:#272749;--bd-soft:#1a1a36;
+  --shadow-cy:0 0 8px var(--c-cyan);--shadow-mg:0 0 8px var(--c-mag);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100vh;width:100vw;overflow:hidden;background:var(--bg-0);color:var(--txt);font-family:'VT323',monospace;font-size:17px}
+body{display:flex;flex-direction:column;cursor:none;
+  background:
+    radial-gradient(circle at 15% 10%,rgba(0,240,255,0.06),transparent 50%),
+    radial-gradient(circle at 85% 90%,rgba(255,43,242,0.06),transparent 55%),
+    var(--bg-0);
+}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--bg-0)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--c-cyan),var(--c-mag));border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--c-cyan)}
+
+/* Custom cursor */
+#cursor{position:fixed;width:28px;height:28px;pointer-events:none;z-index:99999;transform:translate(-50%,-50%);mix-blend-mode:screen;filter:drop-shadow(0 0 4px var(--c-cyan))}
+#cursor.click{animation:cursorPulse .15s ease}
+@keyframes cursorPulse{from{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.4)}to{transform:translate(-50%,-50%) scale(1)}}
+
+/* Top bar */
+.topbar{height:46px;flex:0 0 46px;background:linear-gradient(180deg,var(--bg-2),var(--bg-1));border-bottom:1px solid var(--c-cyan);display:flex;align-items:center;padding:0 14px;gap:6px;box-shadow:0 2px 14px rgba(0,240,255,.25);position:relative;z-index:5}
+.logo{font-family:'Press Start 2P',monospace;font-size:13px;color:var(--c-cyan);text-shadow:0 0 6px var(--c-cyan);letter-spacing:1px;margin-right:8px;display:flex;align-items:center;gap:6px}
+.logo .dot{width:8px;height:8px;background:var(--c-mag);border-radius:50%;box-shadow:0 0 6px var(--c-mag);animation:logoPulse 1.6s infinite}
+@keyframes logoPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.spacer{flex:1}
+
+button,.tab,select,input,textarea{font-family:'VT323',monospace;font-size:15px;color:var(--txt);cursor:none}
+button{background:var(--bg-3);border:1px solid var(--c-cyan);color:var(--c-cyan);padding:5px 11px;text-shadow:0 0 4px currentColor;transition:transform .1s,background .15s,box-shadow .15s;letter-spacing:.5px;user-select:none}
+button:hover:not(:disabled){background:var(--c-cyan);color:#000;box-shadow:0 0 10px var(--c-cyan);text-shadow:none}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.ok{border-color:var(--c-grn);color:var(--c-grn)}
+button.ok:hover{background:var(--c-grn)}
+button.warn{border-color:var(--c-yel);color:var(--c-yel)}
+button.warn:hover{background:var(--c-yel)}
+button.danger{border-color:var(--c-red);color:var(--c-red)}
+button.danger:hover{background:var(--c-red)}
+button.purple{border-color:var(--c-pur);color:var(--c-pur)}
+button.purple:hover{background:var(--c-pur)}
+button.small{padding:2px 6px;font-size:13px}
+button.mini{padding:1px 5px;font-size:12px}
+
+.progressbar{height:5px;flex:0 0 5px;background:var(--bg-1);border-bottom:1px solid var(--bd-soft)}
+.progressbar .fill{height:100%;width:0;background:linear-gradient(90deg,var(--c-mag),var(--c-cyan),var(--c-yel));box-shadow:0 0 8px var(--c-cyan);transition:width .15s linear}
+
+/* Main 3-col */
+.main{flex:1;display:flex;overflow:hidden;min-height:0}
+.panel{width:340px;background:var(--bg-1);display:flex;flex-direction:column;flex:0 0 340px;overflow:hidden}
+.panel.left{border-right:1px solid var(--bd)}
+.panel.right{border-left:1px solid var(--bd);width:320px;flex-basis:320px}
+.panel-scroll{flex:1;overflow-y:auto;padding:10px}
+
+/* Canvas centre */
+.canvas-wrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:30px 20px 20px;overflow:hidden;
+  background:
+    linear-gradient(45deg,rgba(0,240,255,.03) 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(-45deg,rgba(255,43,242,.03) 1px,transparent 1px) 0 0/24px 24px,
+    var(--bg-0);
+}
+.canvas-frame{position:relative;border:2px solid var(--c-cyan);box-shadow:0 0 26px rgba(0,240,255,.4),inset 0 0 24px rgba(0,240,255,.08);background:#000}
+.canvas-frame::before{content:'';position:absolute;top:-14px;left:6px;width:8px;height:8px;border-radius:50%;background:var(--c-red);box-shadow:0 0 8px var(--c-red);animation:recblink 1.05s infinite}
+.canvas-frame .rec-label{position:absolute;top:-18px;left:20px;color:var(--c-red);font-size:13px;text-shadow:0 0 6px var(--c-red);letter-spacing:1px}
+.canvas-frame .res-label{position:absolute;top:-18px;right:6px;color:var(--c-cyan);font-size:13px;text-shadow:0 0 6px var(--c-cyan);letter-spacing:1px}
+@keyframes recblink{0%,55%{opacity:1}56%,100%{opacity:.15}}
+canvas#mainCanvas{display:block;background:#000}
+
+/* Tabs */
+.tabs{display:flex;flex:0 0 42px;background:var(--bg-0);border-bottom:1px solid var(--c-cyan)}
+.tab{flex:1;text-align:center;padding:10px 6px;border-right:1px solid var(--bd);color:var(--txt-dim);transition:all .15s;user-select:none}
+.tab:last-child{border-right:none}
+.tab:hover{color:var(--c-cyan)}
+.tab.active{color:var(--c-cyan);text-shadow:0 0 8px var(--c-cyan);background:linear-gradient(180deg,rgba(0,240,255,.08),transparent);border-bottom:2px solid var(--c-cyan)}
+
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Sections */
+.section{background:var(--bg-2);border:1px solid var(--bd);margin-bottom:8px}
+.section-head{padding:7px 10px;background:linear-gradient(90deg,var(--bg-3),var(--bg-1));color:var(--c-mag);text-shadow:0 0 5px var(--c-mag);border-bottom:1px solid var(--bd);user-select:none;display:flex;justify-content:space-between;align-items:center;font-size:15px;letter-spacing:.5px}
+.section-head .chev{display:inline-block;transition:transform .2s;color:var(--c-cyan)}
+.section.collapsed .section-head .chev{transform:rotate(-90deg)}
+.section.collapsed .section-body{display:none}
+.section-body{padding:9px 10px}
+
+label{display:block;margin:6px 0 2px;color:var(--c-yel);font-size:13px;text-shadow:0 0 4px rgba(255,241,69,.4);letter-spacing:.5px}
+label.inline{display:inline-flex;align-items:center;gap:6px;color:var(--c-yel);margin:6px 0;font-size:14px;cursor:none}
+input[type=text],input[type=number],input[type=color],textarea,select{width:100%;background:var(--bg-0);border:1px solid var(--bd);color:var(--txt);padding:4px 8px;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:var(--c-cyan);box-shadow:0 0 6px var(--c-cyan)}
+input[type=color]{height:30px;padding:2px}
+input[type=file]{font-size:12px;color:var(--txt-dim);width:100%}
+input[type=file]::file-selector-button{background:var(--bg-3);border:1px solid var(--c-mag);color:var(--c-mag);padding:3px 8px;margin-right:8px;font-family:'VT323',monospace;font-size:13px;cursor:none}
+input[type=file]::file-selector-button:hover{background:var(--c-mag);color:#000}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;background:var(--bg-0);border:1px solid var(--bd);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;background:var(--c-cyan);border:1px solid var(--c-cyan);box-shadow:0 0 8px var(--c-cyan);border-radius:0;cursor:none}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--c-cyan);border:1px solid var(--c-cyan);box-shadow:0 0 8px var(--c-cyan);border-radius:0;cursor:none}
+input[type=checkbox]{width:14px;height:14px;accent-color:var(--c-cyan);cursor:none}
+
+textarea{resize:vertical;min-height:50px;font-family:'VT323',monospace}
+
+.row{display:flex;gap:6px;align-items:center;margin-top:4px}
+.row label{margin:0;flex:0 0 72px}
+.row > *{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.range-row{display:flex;gap:6px;align-items:center}
+.range-row input{flex:1}
+.range-row span{flex:0 0 46px;text-align:right;color:var(--c-cyan);font-size:13px}
+
+/* Worm list */
+.worm-item{background:var(--bg-3);border:1px solid var(--bd);padding:8px;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start;transition:border-color .15s,box-shadow .15s}
+.worm-item.selected{border-color:var(--c-cyan);box-shadow:0 0 10px var(--c-cyan)}
+.worm-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:var(--bg-0);border:2px solid currentColor;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:18px}
+.worm-avatar img,.worm-avatar video{width:100%;height:100%;object-fit:cover}
+.worm-fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.worm-name-row{display:flex;align-items:center;gap:6px}
+.worm-name-row .colordot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 6px currentColor;flex:0 0 14px}
+.worm-name-input{flex:1;background:transparent;border:1px solid var(--bd-soft);padding:2px 5px;font-size:14px;color:var(--c-cyan);text-shadow:0 0 4px var(--c-cyan)}
+.worm-name-input:focus{border-color:var(--c-cyan)}
+.worm-actions{display:flex;flex-direction:column;gap:3px;flex:0 0 30px}
+.worm-controls{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px}
+.worm-controls label{font-size:11px;color:var(--c-yel);margin:0}
+.worm-controls input[type=number]{padding:1px 4px;font-size:12px}
+.worm-controls input[type=color]{height:22px}
+.worm-controls .full{grid-column:1/-1}
+
+/* Story */
+.story-segment{background:var(--bg-3);border:1px solid var(--bd);padding:8px;margin-bottom:6px}
+.story-segment.active{border-color:var(--c-yel);box-shadow:0 0 10px var(--c-yel)}
+.story-segment-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.story-segment-head .seg-idx{color:var(--c-yel);font-size:14px;min-width:24px;text-shadow:0 0 4px var(--c-yel)}
+.story-segment-head select{flex:1}
+.story-segment textarea{font-size:14px;width:100%}
+.seg-times{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+.seg-times input{font-size:12px;padding:1px 4px}
+.seg-times label{font-size:11px;margin:0;color:var(--c-yel)}
+.story-actions{display:flex;gap:3px;margin-top:4px;justify-content:flex-end}
+
+/* Media grid */
+.media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.media-tile{aspect-ratio:1/1;background:var(--bg-0);border:1px solid var(--bd);position:relative;overflow:hidden;cursor:none}
+.media-tile img,.media-tile video{width:100%;height:100%;object-fit:cover;display:block}
+.media-tile:hover{border-color:var(--c-cyan);box-shadow:0 0 8px var(--c-cyan)}
+.media-tile .badge{position:absolute;left:2px;bottom:2px;background:rgba(0,0,0,.75);color:var(--c-cyan);padding:0 4px;font-size:10px;line-height:14px}
+.media-tile .del{position:absolute;right:2px;top:2px;width:16px;height:16px;background:var(--c-red);color:#000;font-size:11px;line-height:16px;text-align:center;cursor:none}
+.media-tile .del:hover{background:#fff}
+.lib-empty{color:var(--txt-dim);font-size:12px;text-align:center;padding:14px 0;border:1px dashed var(--bd);margin-top:6px}
+
+/* Status bar */
+.statusbar{height:28px;flex:0 0 28px;background:var(--bg-1);border-top:1px solid var(--c-cyan);display:flex;align-items:center;padding:0 12px;gap:18px;font-size:13px;box-shadow:0 -2px 8px rgba(0,240,255,.1)}
+.status-item{color:var(--txt-dim);white-space:nowrap}
+.status-item .lbl{color:var(--c-mag);text-shadow:0 0 4px var(--c-mag);margin-right:4px}
+.status-item .val{color:var(--c-cyan);text-shadow:0 0 4px var(--c-cyan)}
+.status-item .val.warn{color:var(--c-yel);text-shadow:0 0 4px var(--c-yel)}
+.status-item .val.err{color:var(--c-red);text-shadow:0 0 4px var(--c-red)}
+
+/* Toast */
+#toast-container{position:fixed;bottom:36px;right:14px;display:flex;flex-direction:column;gap:6px;z-index:9999;pointer-events:none}
+.toast{background:var(--bg-2);border:1px solid var(--c-cyan);color:var(--c-cyan);padding:7px 13px;box-shadow:0 0 12px var(--c-cyan);animation:slidein .25s cubic-bezier(.2,.9,.2,1);max-width:300px;font-size:14px;text-shadow:0 0 4px currentColor}
+.toast.ok{border-color:var(--c-grn);color:var(--c-grn);box-shadow:0 0 12px var(--c-grn)}
+.toast.err{border-color:var(--c-red);color:var(--c-red);box-shadow:0 0 12px var(--c-red)}
+.toast.warn{border-color:var(--c-yel);color:var(--c-yel);box-shadow:0 0 12px var(--c-yel)}
+.toast.fade{animation:fadeout .3s forwards}
+@keyframes slidein{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeout{to{transform:translateX(120%);opacity:0}}
+
+.hidden{display:none!important}
+
+.note{color:var(--txt-dim);font-size:12px;margin-top:4px;line-height:1.3}
+.legend{color:var(--c-mag);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.add-btn{width:100%;margin-bottom:8px}
+hr.div{border:none;border-top:1px dashed var(--bd);margin:8px 0}
+.kbd{background:var(--bg-0);border:1px solid var(--bd);padding:0 5px;font-size:12px;color:var(--c-cyan)}
+
+/* Aspect ratio container helpers */
+.ar-info{color:var(--c-cyan);font-size:12px;margin-top:4px;text-shadow:0 0 4px var(--c-cyan)}
+</style>
+</head>
+<body>
+
+<svg id="cursor" viewBox="0 0 32 32">
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#00f0ff" stroke-width="1.2" opacity=".9"/>
+  <circle cx="16" cy="16" r="3" fill="none" stroke="#ff2bf2" stroke-width="1"/>
+  <line x1="16" y1="2" x2="16" y2="10" stroke="#ff2bf2" stroke-width="1.2"/>
+  <line x1="16" y1="22" x2="16" y2="30" stroke="#ff2bf2" stroke-width="1.2"/>
+  <line x1="2" y1="16" x2="10" y2="16" stroke="#ff2bf2" stroke-width="1.2"/>
+  <line x1="22" y1="16" x2="30" y2="16" stroke="#ff2bf2" stroke-width="1.2"/>
+  <circle cx="16" cy="16" r="1.2" fill="#fff145"/>
+</svg>
+
+<div class="topbar">
+  <div class="logo"><span class="dot"></span>SLITHER STUDIO</div>
+  <button id="btnPlay" class="ok" title="Start the show">▶ PLAY</button>
+  <button id="btnPause" class="warn">⏸ PAUSE</button>
+  <button id="btnStop" class="danger">■ STOP</button>
+  <span style="color:var(--bd);margin:0 4px">│</span>
+  <button id="btnReset" class="purple" title="Reset story progress">↺ RESET</button>
+  <div class="spacer"></div>
+  <button id="btnCamToggle" title="Toggle dynamic camera">📷 CAM:AUTO</button>
+  <button id="btnShot" title="Save canvas PNG">📸 SHOT</button>
+  <button id="btnExport" class="purple">💾 EXPORT</button>
+  <button id="btnImport" class="purple">📂 IMPORT</button>
+  <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
+</div>
+
+<div class="progressbar"><div id="progressFill" class="fill"></div></div>
+
+<div class="main">
+  <!-- LEFT PANEL -->
+  <div class="panel left">
+    <div class="tabs">
+      <div class="tab active" data-tab="worms">🐍 WORMS</div>
+      <div class="tab" data-tab="story">📖 STORY</div>
+      <div class="tab" data-tab="media">🖼 MEDIA</div>
+    </div>
+    <div class="panel-scroll">
+
+      <!-- WORMS TAB -->
+      <div class="tab-content active" data-tabc="worms">
+        <button id="btnAddWorm" class="ok add-btn">+ ADD WORM</button>
+        <div id="wormList"></div>
+        <div class="note">Click a worm to select it. Selected worm receives assigned head media.</div>
+      </div>
+
+      <!-- STORY TAB -->
+      <div class="tab-content" data-tabc="story">
+        <button id="btnAddSegment" class="ok add-btn">+ ADD DIALOGUE</button>
+        <div id="segmentList"></div>
+        <div class="note">Story plays automatically segment by segment when you press PLAY. Loops on completion.</div>
+      </div>
+
+      <!-- MEDIA TAB -->
+      <div class="tab-content" data-tabc="media">
+        <div class="section">
+          <div class="section-head">SELECTED WORM <span class="chev">▼</span></div>
+          <div class="section-body">
+            <select id="assignTargetSelect"></select>
+            <div class="note">Click an image / video tile below to use it as the head of the selected worm.</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">IMAGE LIBRARY <span class="chev">▼</span></div>
+          <div class="section-body">
+            <input type="file" id="bulkImages" accept="image/png,image/jpeg,image/gif,image/webp" multiple />
+            <div class="media-grid" id="imageLibrary"></div>
+            <div class="lib-empty" id="imageEmpty">[ NO IMAGES YET ] Drop PNG / JPG / GIF / WEBP above.</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">VIDEO LIBRARY <span class="chev">▼</span></div>
+          <div class="section-body">
+            <input type="file" id="bulkVideos" accept="video/mp4,video/webm,video/ogg" multiple />
+            <div class="media-grid" id="videoLibrary"></div>
+            <div class="lib-empty" id="videoEmpty">[ NO VIDEOS YET ] Drop MP4 / WEBM above. Auto loop &amp; muted.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap" id="canvasWrap">
+    <div class="canvas-frame" id="canvasFrame">
+      <span class="rec-label" id="recLabel">REC 00:00</span>
+      <span class="res-label" id="resLabel">1280x720</span>
+      <canvas id="mainCanvas" width="1280" height="720"></canvas>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel right">
+    <div class="panel-scroll">
+      <!-- BACKGROUND -->
+      <div class="section">
+        <div class="section-head">🖼 BACKGROUND <span class="chev">▼</span></div>
+        <div class="section-body">
+          <label>SOLID COLOR</label>
+          <input type="color" id="bgColor" value="#070716" />
+          <label>BACKGROUND IMAGE</label>
+          <input type="file" id="bgImage" accept="image/*" />
+          <label>BACKGROUND VIDEO</label>
+          <input type="file" id="bgVideo" accept="video/*" />
+          <label>OPACITY <span id="bgOpacityVal">0.70</span></label>
+          <input type="range" id="bgOpacity" min="0" max="1" step="0.02" value="0.7" />
+          <label class="inline"><input type="checkbox" id="bgGrid" /> GRID OVERLAY</label>
+          <label class="inline"><input type="checkbox" id="bgParticles" checked /> PARTICLE / FOOD FX</label>
+          <button id="bgClear" class="danger small" style="width:100%;margin-top:6px">CLEAR MEDIA</button>
+        </div>
+      </div>
+
+      <!-- AUDIO -->
+      <div class="section">
+        <div class="section-head">🎵 AUDIO <span class="chev">▼</span></div>
+        <div class="section-body">
+          <label>BGM THEME</label>
+          <select id="bgmTheme">
+            <option value="adventure">Adventure (chip)</option>
+            <option value="battle">Battle (chip)</option>
+            <option value="peaceful">Peaceful (chip)</option>
+            <option value="mystery">Mystery (chip)</option>
+            <option value="boss">Boss Theme (chip)</option>
+            <option value="custom">Custom MP3 ↓</option>
+          </select>
+          <label>CUSTOM MP3 / OGG / WAV</label>
+          <input type="file" id="customAudio" accept="audio/*" />
+          <label>BGM VOL <span id="bgmVolVal">0.45</span></label>
+          <input type="range" id="bgmVol" min="0" max="1" step="0.02" value="0.45" />
+          <label>SFX VOL <span id="sfxVolVal">0.55</span></label>
+          <input type="range" id="sfxVol" min="0" max="1" step="0.02" value="0.55" />
+          <label class="inline"><input type="checkbox" id="bgmOn" checked /> BGM ENABLED</label>
+          <label class="inline"><input type="checkbox" id="sfxOn" checked /> SFX ENABLED</label>
+        </div>
+      </div>
+
+      <!-- INTRO / OUTRO -->
+      <div class="section">
+        <div class="section-head">🎬 INTRO / OUTRO <span class="chev">▼</span></div>
+        <div class="section-body">
+          <label>INTRO TEXT</label>
+          <textarea id="introText" rows="3">SLITHER STUDIO PRESENTS
+A NEON IDLE TALE</textarea>
+          <div class="row"><label>DURATION (s)</label><input type="number" id="introDur" min="0" step="0.5" value="3" /></div>
+          <label style="margin-top:10px">OUTRO TEXT</label>
+          <textarea id="outroText" rows="3">THANKS FOR WATCHING
+LIKE • SUB • SLITHER ON</textarea>
+          <div class="row"><label>DURATION (s)</label><input type="number" id="outroDur" min="0" step="0.5" value="3" /></div>
+        </div>
+      </div>
+
+      <!-- CAMERA -->
+      <div class="section">
+        <div class="section-head">🎥 CAMERA <span class="chev">▼</span></div>
+        <div class="section-body">
+          <label class="inline"><input type="checkbox" id="camAuto" checked /> DYNAMIC CAMERA</label>
+          <label>ZOOM <span id="camZoomVal">1.00x</span></label>
+          <input type="range" id="camZoom" min="0.3" max="3" step="0.02" value="1" />
+          <label>FOLLOW SPEED <span id="camSpeedVal">0.06</span></label>
+          <input type="range" id="camSpeed" min="0.01" max="0.4" step="0.01" value="0.06" />
+          <label class="inline"><input type="checkbox" id="camShake" /> CAMERA SHAKE</label>
+        </div>
+      </div>
+
+      <!-- CANVAS SETTINGS -->
+      <div class="section">
+        <div class="section-head">📐 CANVAS <span class="chev">▼</span></div>
+        <div class="section-body">
+          <label>ASPECT RATIO</label>
+          <select id="aspectRatio">
+            <option value="16:9">16:9 (YouTube)</option>
+            <option value="9:16">9:16 (Shorts)</option>
+            <option value="1:1">1:1 (Square)</option>
+            <option value="4:3">4:3 (Retro)</option>
+            <option value="21:9">21:9 (Ultrawide)</option>
+          </select>
+          <label>RESOLUTION (WIDTH)</label>
+          <select id="canvasWidth">
+            <option value="960">960 px</option>
+            <option value="1280" selected>1280 px</option>
+            <option value="1920">1920 px</option>
+          </select>
+          <div class="ar-info" id="resInfo"></div>
+        </div>
+      </div>
+
+      <!-- HELP -->
+      <div class="section collapsed">
+        <div class="section-head">⚙ HOW TO RECORD <span class="chev">▼</span></div>
+        <div class="section-body">
+          <div class="note">
+          1. Setup worms, story, media, BGM.<br>
+          2. Press <span class="kbd">PLAY</span> — story auto-runs.<br>
+          3. In OBS use <i>Window Capture</i> on this browser, crop to the canvas frame.<br>
+          4. Use <span class="kbd">SHOT</span> for a thumbnail PNG.<br>
+          5. <span class="kbd">EXPORT</span> saves a session JSON (media excluded — upload again after import).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="status-item"><span class="lbl">FPS</span><span class="val" id="statFps">0</span></div>
+  <div class="status-item"><span class="lbl">WORMS</span><span class="val" id="statWorms">0</span></div>
+  <div class="status-item"><span class="lbl">SEG</span><span class="val" id="statSeg">-/-</span></div>
+  <div class="status-item"><span class="lbl">AUDIO</span><span class="val" id="statAudio">OFF</span></div>
+  <div class="status-item"><span class="lbl">STATE</span><span class="val" id="statState">IDLE</span></div>
+  <div class="status-item"><span class="lbl">CAM</span><span class="val" id="statCam">AUTO</span></div>
+  <div class="spacer" style="flex:1"></div>
+  <div class="status-item"><span class="val" style="color:var(--c-mag)">slither.idle.vn • single-file build</span></div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   SLITHER STUDIO — single-file idle / visual novel simulator
+   ============================================================ */
+
+// ----------- TINY HELPERS -----------
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const uuid = () => 'id_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const lerp = (a,b,t) => a + (b-a)*t;
+const lerpAngle = (a,b,t) => {
+  let d = ((b-a+Math.PI)%(Math.PI*2)) - Math.PI;
+  if (d < -Math.PI) d += Math.PI*2;
+  return a + d*t;
+};
+const rand = (a,b) => a + Math.random()*(b-a);
+const choice = (arr) => arr[Math.floor(Math.random()*arr.length)];
+const fmtTime = (s) => {
+  s = Math.max(0, Math.floor(s));
+  const m = Math.floor(s/60), x = s%60;
+  return String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0');
+};
+
+// ----------- TOAST -----------
+const toastBox = $('#toast-container');
+function toast(msg, kind='ok', dur=2300){
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  toastBox.appendChild(el);
+  setTimeout(()=>{ el.classList.add('fade'); setTimeout(()=>el.remove(), 300); }, dur);
+}
+
+// ----------- CURSOR -----------
+const cursor = $('#cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+});
+document.addEventListener('mousedown', () => cursor.classList.add('click'));
+document.addEventListener('mouseup', () => setTimeout(() => cursor.classList.remove('click'), 120));
+
+// ----------- COLLAPSIBLE SECTIONS -----------
+document.addEventListener('click', e => {
+  const head = e.target.closest('.section-head');
+  if (head) head.parentElement.classList.toggle('collapsed');
+});
+
+// ----------- TABS -----------
+$$('.tab').forEach(tab => tab.addEventListener('click', () => {
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  const key = tab.dataset.tab;
+  $$('.tab-content').forEach(c => c.classList.toggle('active', c.dataset.tabc === key));
+}));
+
+// ============================================================
+//                          STATE
+// ============================================================
+const state = {
+  worms: [],
+  segments: [],
+  images: [],   // { id, name, url, el }
+  videos: [],   // { id, name, url, el }
+  selectedWormId: null,
+
+  // Background
+  bg: {
+    color: '#070716',
+    imageUrl: null, imageEl: null,
+    videoUrl: null, videoEl: null,
+    opacity: 0.7,
+    grid: false,
+    particles: true,
+  },
+
+  // Intro/Outro
+  intro: { text: 'SLITHER STUDIO PRESENTS\nA NEON IDLE TALE', dur: 3 },
+  outro: { text: 'THANKS FOR WATCHING\nLIKE • SUB • SLITHER ON', dur: 3 },
+
+  // Audio
+  audio: {
+    theme: 'adventure',
+    bgmVol: 0.45,
+    sfxVol: 0.55,
+    bgmOn: true,
+    sfxOn: true,
+    customUrl: null,
+  },
+
+  // Camera
+  camera: {
+    x: 640, y: 360,
+    targetX: 640, targetY: 360,
+    zoom: 1, targetZoom: 1,
+    auto: true,
+    speed: 0.06,
+    shake: false,
+    shakeAmt: 0,
+  },
+
+  // Canvas
+  canvas: { width: 1280, aspect: '16:9', cw: 1280, ch: 720 },
+
+  // Decoration
+  particles: [], // food dots
+  sparkles: [],  // smaller sparkles
+
+  // Story/state machine
+  play: {
+    running: false,
+    paused: false,
+    state: 'idle',   // idle | intro | dialog | hold | outro | done
+    storyIndex: -1,
+    introT: 0,
+    outroT: 0,
+    holdT: 0,
+    charT: 0,
+    charIdx: 0,
+    speakerId: null,
+  },
+
+  startedAt: 0,
+  recElapsed: 0,
+  fps: 0,
+};
+
+// ============================================================
+//                          AUDIO
+// ============================================================
+let audioCtx = null, masterGain = null, bgmGain = null, sfxGain = null;
+let chiptune = null, customAudio = null;
+let audioReady = false;
+
+function ensureAudio(){
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 1;
+  masterGain.connect(audioCtx.destination);
+
+  bgmGain = audioCtx.createGain();
+  bgmGain.gain.value = state.audio.bgmVol;
+  bgmGain.connect(masterGain);
+
+  sfxGain = audioCtx.createGain();
+  sfxGain.gain.value = state.audio.sfxVol;
+  sfxGain.connect(masterGain);
+
+  chiptune = new Chiptune(audioCtx, bgmGain);
+  chiptune.setTheme(state.audio.theme);
+  audioReady = true;
+}
+
+// ----------- Chiptune themes (procedural) -----------
+const THEMES = {
+  adventure: {
+    name:'Adventure', tempo: 132, root: 60,
+    melody: [0,4,7,12,11,7,4,0, 2,7,11,14,12,7,5,2, 4,9,12,14,11,9,7,4, 0,2,4,7,9,7,4,0],
+    bass:   [-12,null,-7,null,-5,null,-12,null,-7,null,-12,null,-5,null,-7,null],
+    chord:  [[0,4,7],[0,4,7],[-5,-1,2],[-5,-1,2],[-3,1,4],[-3,1,4],[0,4,7],[0,4,7]],
+    wave:'square', bassWave:'triangle', drum:true,
+  },
+  battle: {
+    name:'Battle', tempo: 168, root: 57,
+    melody: [0,3,7,3,0,3,7,10, 0,3,7,3,0,-2,3,7, 5,8,12,8,5,8,12,15, 0,3,7,3,0,3,7,12],
+    bass:   [-12,-12,-7,-7,-12,-12,-10,-10,-12,-12,-7,-7,-5,-5,-3,-3],
+    chord:  [[0,3,7],[0,3,7],[-5,-2,2],[-5,-2,2],[-3,0,4],[-3,0,4],[-5,-1,3],[-5,-1,3]],
+    wave:'sawtooth', bassWave:'square', drum:true,
+  },
+  peaceful: {
+    name:'Peaceful', tempo: 80, root: 64,
+    melody: [0,4,7,9,7,4,0,null, 2,5,9,12,9,5,2,null, 4,7,11,12,11,7,4,null, 0,4,7,9,7,4,2,0],
+    bass:   [-12,null,null,null,-7,null,null,null,-5,null,null,null,-7,null,null,null],
+    chord:  [[0,4,7,11],[0,4,7,11],[-5,-1,2,7],[-5,-1,2,7],[-3,1,4,7],[-3,1,4,7],[0,4,7,11],[0,4,7,11]],
+    wave:'triangle', bassWave:'sine', drum:false,
+  },
+  mystery: {
+    name:'Mystery', tempo: 96, root: 58,
+    melody: [0,3,5,6,5,3,0,-2, 2,5,7,8,7,5,2,0, 3,6,8,11,8,6,3,1, 0,3,5,6,3,5,3,0],
+    bass:   [-12,null,-10,null,-8,null,-12,null,-10,null,-8,null,-7,null,-12,null],
+    chord:  [[0,3,6],[0,3,6],[-2,1,5],[-2,1,5],[-5,-2,2],[-5,-2,2],[-7,-4,0],[-7,-4,0]],
+    wave:'sine', bassWave:'triangle', drum:false,
+  },
+  boss: {
+    name:'Boss Theme', tempo: 152, root: 53,
+    melody: [0,3,5,8,3,5,8,11, 0,3,5,8,3,5,8,7, -2,1,5,8,1,5,8,10, 0,3,5,8,11,12,11,8],
+    bass:   [-12,-12,-12,-12,-9,-9,-9,-9,-12,-12,-12,-12,-10,-10,-10,-10],
+    chord:  [[0,3,5,8],[0,3,5,8],[-4,-1,3,7],[-4,-1,3,7],[-2,1,5,8],[-2,1,5,8],[0,3,7,10],[0,3,7,10]],
+    wave:'sawtooth', bassWave:'square', drum:true,
+  }
+};
+
+class Chiptune {
+  constructor(ctx, out){
+    this.ctx = ctx;
+    this.out = out;
+    this.theme = null;
+    this.themeName = '';
+    this.step = 0;
+    this.nextTime = 0;
+    this.running = false;
+    this.timer = null;
+  }
+  setTheme(name){
+    const t = THEMES[name];
+    if (!t) return;
+    this.theme = t;
+    this.themeName = name;
+    this.step = 0;
+    this.nextTime = this.ctx.currentTime + 0.05;
+  }
+  start(){
+    if (this.running) return;
+    if (!this.theme) return;
+    this.running = true;
+    this.nextTime = this.ctx.currentTime + 0.05;
+    this.tick();
+  }
+  stop(){
+    this.running = false;
+    if (this.timer){ clearTimeout(this.timer); this.timer = null; }
+  }
+  tick(){
+    if (!this.running) return;
+    const ahead = 0.18;
+    while (this.nextTime < this.ctx.currentTime + ahead){
+      this.schedule(this.nextTime, this.step);
+      const beat = 60 / this.theme.tempo;
+      this.nextTime += beat / 2; // 8th notes
+      this.step++;
+    }
+    this.timer = setTimeout(() => this.tick(), 40);
+  }
+  schedule(t, step){
+    const th = this.theme;
+    const beat = 60 / th.tempo;
+    const dur = beat/2 * 0.85;
+    // Melody
+    const mi = step % th.melody.length;
+    const m = th.melody[mi];
+    if (m !== null && m !== undefined){
+      this.note(t, th.root + m, th.wave, 0.18, dur);
+    }
+    // Bass (every step)
+    const bi = step % th.bass.length;
+    const b = th.bass[bi];
+    if (b !== null && b !== undefined){
+      this.note(t, th.root + b - 12, th.bassWave, 0.16, dur*1.6);
+    }
+    // Chord pad (slow, on downbeats)
+    if (step % 4 === 0){
+      const ci = (step/4) % th.chord.length;
+      const c = th.chord[ci];
+      for (const n of c){
+        this.note(t, th.root + n, 'triangle', 0.04, beat*1.6, true);
+      }
+    }
+    // Drum
+    if (th.drum){
+      if (step % 4 === 0) this.noise(t, 0.16, 0.05, 4000); // kick-ish low
+      if (step % 4 === 2) this.noise(t, 0.10, 0.04, 8000); // snare
+      if (step % 2 === 1) this.noise(t, 0.04, 0.025, 16000);// hat
+    }
+  }
+  note(t, midi, wave, gain, dur, soft=false){
+    const freq = 440 * Math.pow(2, (midi-69)/12);
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = wave;
+    osc.frequency.value = freq;
+    osc.connect(g);
+    g.connect(this.out);
+    const a = soft ? 0.04 : 0.005;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t+a);
+    g.gain.exponentialRampToValueAtTime(0.0005, t+dur);
+    osc.start(t);
+    osc.stop(t+dur+0.02);
+  }
+  noise(t, gain, dur, cutoff){
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = (Math.random()*2-1)*(1 - i/len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.value = cutoff;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t+dur);
+    src.connect(flt); flt.connect(g); g.connect(this.out);
+    src.start(t);
+    src.stop(t+dur+0.02);
+  }
+}
+
+// ----------- SFX: typewriter beep -----------
+let lastBeepAt = 0;
+function sfxBeep(){
+  if (!audioReady || !state.audio.sfxOn) return;
+  const now = audioCtx.currentTime;
+  if (now - lastBeepAt < 0.018) return; // throttle
+  lastBeepAt = now;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = 800 + Math.random()*600;
+  const dur = 0.05;
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(0.28, now+0.005);
+  g.gain.exponentialRampToValueAtTime(0.001, now+dur);
+  osc.connect(g); g.connect(sfxGain);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+function sfxAction(freq=600, dur=0.12){
+  if (!audioReady || !state.audio.sfxOn) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq*2, now+dur);
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(0.2, now+0.005);
+  g.gain.exponentialRampToValueAtTime(0.001, now+dur);
+  osc.connect(g); g.connect(sfxGain);
+  osc.start(now);
+  osc.stop(now+dur+0.02);
+}
+
+function applyAudioVolumes(){
+  if (!audioReady) return;
+  bgmGain.gain.setTargetAtTime(state.audio.bgmOn ? state.audio.bgmVol : 0, audioCtx.currentTime, 0.04);
+  sfxGain.gain.setTargetAtTime(state.audio.sfxOn ? state.audio.sfxVol : 0, audioCtx.currentTime, 0.04);
+  if (customAudio){ customAudio.muted = !state.audio.bgmOn; customAudio.volume = state.audio.bgmVol; }
+}
+
+function startBgm(){
+  if (!audioReady) return;
+  if (!state.audio.bgmOn) return;
+  if (state.audio.theme === 'custom'){
+    if (customAudio){ customAudio.currentTime = 0; customAudio.play().catch(()=>{}); }
+  } else {
+    chiptune.setTheme(state.audio.theme);
+    chiptune.start();
+  }
+}
+function stopBgm(){
+  if (!audioReady) return;
+  chiptune.stop();
+  if (customAudio){ customAudio.pause(); }
+}
+function pauseBgm(){
+  if (!audioReady) return;
+  chiptune.stop();
+  if (customAudio){ customAudio.pause(); }
+}
+
+// ============================================================
+//                          WORMS
+// ============================================================
+const DEFAULT_WORM_PALETTES = [
+  { body:'#00f0ff', glow:'#00f0ff' },
+  { body:'#ff2bf2', glow:'#ff2bf2' },
+  { body:'#fff145', glow:'#fff145' },
+  { body:'#33ff88', glow:'#33ff88' },
+  { body:'#a86bff', glow:'#a86bff' },
+  { body:'#ff7733', glow:'#ff7733' },
+  { body:'#ff2a6d', glow:'#ff2a6d' },
+];
+const DEFAULT_NAMES = ['Slithy','Magenta','Buzz','Glow','Pixel','Neon','Hex','Zap','Vibe','Cipher','Cyber','Lumen'];
+
+function makeWorm(opts={}){
+  const palette = opts.body ? {body:opts.body,glow:opts.glow||opts.body} : choice(DEFAULT_WORM_PALETTES);
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  const angle = rand(0, Math.PI*2);
+  const w = {
+    id: opts.id || uuid(),
+    name: opts.name || choice(DEFAULT_NAMES) + '_' + Math.floor(Math.random()*99),
+    color: palette.body,
+    glow: palette.glow,
+    size: opts.size || 36,           // segments
+    speed: opts.speed || 2.2,        // px per frame
+    x: opts.x !== undefined ? opts.x : rand(cw*0.15, cw*0.85),
+    y: opts.y !== undefined ? opts.y : rand(ch*0.15, ch*0.85),
+    angle, targetAngle: angle,
+    wiggleT: rand(0,10),
+    targetTimer: rand(1,4),
+    segments: [],
+    headImageId: null, headVideoId: null,
+    headImageEl: null, headVideoEl: null,
+    bubble: null,  // {text, charsShown, isTyping}
+  };
+  // pre-fill segments
+  for (let i=0;i<w.size;i++){
+    w.segments.push({ x: w.x - Math.cos(angle)*i*5, y: w.y - Math.sin(angle)*i*5 });
+  }
+  return w;
+}
+
+function updateWorm(w, dt){
+  // AI: change target periodically
+  w.targetTimer -= dt;
+  if (w.targetTimer <= 0){
+    w.targetAngle = w.angle + rand(-Math.PI*0.6, Math.PI*0.6);
+    w.targetTimer = rand(1.4, 3.6);
+  }
+  // Wall avoidance — keep inside canvas bounds with margin
+  const m = 80;
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  if (w.x < m || w.x > cw - m || w.y < m || w.y > ch - m){
+    const cx = cw/2, cy = ch/2;
+    w.targetAngle = Math.atan2(cy - w.y, cx - w.x) + rand(-0.3,0.3);
+    w.targetTimer = Math.max(w.targetTimer, 1.4);
+  }
+  // Other worm avoidance (basic, look-ahead repulsion)
+  for (const o of state.worms){
+    if (o === w) continue;
+    const dx = o.x - w.x, dy = o.y - w.y;
+    const d2 = dx*dx + dy*dy;
+    if (d2 < 110*110 && d2 > 1){
+      const aw = Math.atan2(dy,dx);
+      const diff = ((aw - w.angle + Math.PI)%(Math.PI*2)) - Math.PI;
+      // steer away (negative of diff)
+      w.targetAngle = w.angle - Math.sign(diff || 0.1) * (0.6 + (1 - Math.sqrt(d2)/110)*0.8);
+    }
+  }
+  // Smooth turn
+  w.angle = lerpAngle(w.angle, w.targetAngle, 0.06);
+  // Wiggle
+  w.wiggleT += dt * 5.5;
+  const wig = Math.sin(w.wiggleT) * 0.18;
+  const moveAng = w.angle + wig;
+  // Move
+  const spd = w.speed * (dt * 60);
+  w.x += Math.cos(moveAng) * spd;
+  w.y += Math.sin(moveAng) * spd;
+  // Append segment
+  w.segments.unshift({ x: w.x, y: w.y });
+  while (w.segments.length > w.size) w.segments.pop();
+}
+
+// ============================================================
+//                       CANVAS / CAMERA
+// ============================================================
+const canvas = $('#mainCanvas');
+const ctx = canvas.getContext('2d');
+const canvasFrame = $('#canvasFrame');
+const canvasWrap = $('#canvasWrap');
+
+const ASPECT_MAP = { '16:9':[16,9], '9:16':[9,16], '1:1':[1,1], '4:3':[4,3], '21:9':[21,9] };
+
+function applyAspectAndSize(){
+  const [aw, ah] = ASPECT_MAP[state.canvas.aspect] || [16,9];
+  let cw = state.canvas.width;
+  let ch = Math.round(cw * ah / aw);
+  state.canvas.cw = cw;
+  state.canvas.ch = ch;
+  canvas.width = cw;
+  canvas.height = ch;
+  // Display sizing — fit into wrap
+  const fit = () => {
+    const wrapRect = canvasWrap.getBoundingClientRect();
+    const padX = 40, padY = 60;
+    const maxW = wrapRect.width - padX;
+    const maxH = wrapRect.height - padY;
+    let dw = cw, dh = ch;
+    const scaleW = maxW / cw, scaleH = maxH / ch;
+    const s = Math.min(scaleW, scaleH, 1);
+    dw = cw*s; dh = ch*s;
+    canvas.style.width = dw + 'px';
+    canvas.style.height = dh + 'px';
+  };
+  fit();
+  $('#resLabel').textContent = cw + 'x' + ch;
+  $('#resInfo').textContent = 'CANVAS ' + cw + ' × ' + ch;
+  // Reset camera origin in case world shrunk
+  state.camera.x = cw/2;
+  state.camera.y = ch/2;
+  state.camera.targetX = cw/2;
+  state.camera.targetY = ch/2;
+}
+window.addEventListener('resize', () => applyAspectAndSize());
+
+// Camera transform
+function cameraTransform(){
+  const c = state.camera;
+  // shake
+  let sx = 0, sy = 0;
+  if (c.shake && c.shakeAmt > 0){
+    sx = rand(-1,1) * c.shakeAmt;
+    sy = rand(-1,1) * c.shakeAmt;
+    c.shakeAmt *= 0.9;
+  }
+  ctx.translate(state.canvas.cw/2 + sx, state.canvas.ch/2 + sy);
+  ctx.scale(c.zoom, c.zoom);
+  ctx.translate(-c.x, -c.y);
+}
+
+// ============================================================
+//                       PARTICLES (food dots)
+// ============================================================
+function seedParticles(){
+  state.particles = [];
+  state.sparkles = [];
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  const n = 80;
+  const colors = ['#00f0ff','#ff2bf2','#fff145','#33ff88','#a86bff','#ff7733'];
+  for (let i=0;i<n;i++){
+    state.particles.push({
+      x: rand(0,cw), y: rand(0,ch),
+      r: rand(1.5,3.4),
+      c: choice(colors),
+      vx: rand(-0.15,0.15), vy: rand(-0.15,0.15),
+      phase: rand(0, Math.PI*2),
+    });
+  }
+}
+
+function updateParticles(dt){
+  if (!state.bg.particles) return;
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  for (const p of state.particles){
+    p.x += p.vx; p.y += p.vy;
+    p.phase += dt * 2;
+    if (p.x < 0) p.x = cw; else if (p.x > cw) p.x = 0;
+    if (p.y < 0) p.y = ch; else if (p.y > ch) p.y = 0;
+  }
+  // sparkles
+  if (Math.random() < 0.4){
+    state.sparkles.push({ x: rand(0,cw), y: rand(0,ch), life: 1, c: choice(['#00f0ff','#ff2bf2','#fff145']) });
+  }
+  for (let i=state.sparkles.length-1;i>=0;i--){
+    state.sparkles[i].life -= dt * 1.4;
+    if (state.sparkles[i].life <= 0) state.sparkles.splice(i,1);
+  }
+}
+
+// ============================================================
+//                          DRAWING
+// ============================================================
+function clearCanvas(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = state.bg.color || '#000';
+  ctx.fillRect(0,0,state.canvas.cw, state.canvas.ch);
+}
+
+function drawBackground(){
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  // image
+  if (state.bg.imageEl && state.bg.imageEl.complete && state.bg.imageEl.naturalWidth){
+    ctx.save();
+    ctx.globalAlpha = state.bg.opacity;
+    // cover fit
+    const iw = state.bg.imageEl.naturalWidth, ih = state.bg.imageEl.naturalHeight;
+    const s = Math.max(cw/iw, ch/ih);
+    const dw = iw*s, dh = ih*s;
+    ctx.drawImage(state.bg.imageEl, (cw-dw)/2, (ch-dh)/2, dw, dh);
+    ctx.restore();
+  }
+  // video
+  if (state.bg.videoEl && state.bg.videoEl.readyState >= 2){
+    ctx.save();
+    ctx.globalAlpha = state.bg.opacity;
+    const iw = state.bg.videoEl.videoWidth || cw, ih = state.bg.videoEl.videoHeight || ch;
+    const s = Math.max(cw/iw, ch/ih);
+    const dw = iw*s, dh = ih*s;
+    ctx.drawImage(state.bg.videoEl, (cw-dw)/2, (ch-dh)/2, dw, dh);
+    ctx.restore();
+  }
+}
+
+function drawGrid(){
+  if (!state.bg.grid) return;
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,240,255,0.12)';
+  ctx.lineWidth = 1;
+  const step = 48;
+  for (let x=0;x<cw;x+=step){ ctx.beginPath(); ctx.moveTo(x+0.5,0); ctx.lineTo(x+0.5,ch); ctx.stroke(); }
+  for (let y=0;y<ch;y+=step){ ctx.beginPath(); ctx.moveTo(0,y+0.5); ctx.lineTo(cw,y+0.5); ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawParticles(){
+  if (!state.bg.particles) return;
+  ctx.save();
+  for (const p of state.particles){
+    const a = 0.55 + Math.sin(p.phase) * 0.35;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.c;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = p.c;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const s of state.sparkles){
+    ctx.globalAlpha = clamp(s.life, 0, 1);
+    ctx.fillStyle = s.c;
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = s.c;
+    ctx.fillRect(s.x-1, s.y-1, 2, 2);
+  }
+  ctx.restore();
+}
+
+function drawWorm(w){
+  ctx.save();
+  ctx.shadowBlur = 18;
+  ctx.shadowColor = w.glow;
+  // body
+  const n = w.segments.length;
+  for (let i=n-1;i>=0;i--){
+    const s = w.segments[i];
+    const t = i / n;
+    const r = 4 + (1 - t) * 8;
+    ctx.fillStyle = w.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, r, 0, Math.PI*2);
+    ctx.fill();
+    // inner highlight
+    if (i % 3 === 0){
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.arc(s.x - r*0.25, s.y - r*0.3, r*0.35, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  // head
+  const hr = 14;
+  ctx.shadowBlur = 26;
+  ctx.shadowColor = w.glow;
+  ctx.save();
+  ctx.translate(w.x, w.y);
+  ctx.rotate(w.angle);
+  let drew = false;
+  if (w.headVideoEl && w.headVideoEl.readyState >= 2){
+    try {
+      // circular clip
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, hr+4, 0, Math.PI*2);
+      ctx.clip();
+      ctx.drawImage(w.headVideoEl, -hr-2, -hr-2, (hr+2)*2, (hr+2)*2);
+      ctx.restore();
+      drew = true;
+    } catch(e){}
+  } else if (w.headImageEl && w.headImageEl.complete && w.headImageEl.naturalWidth){
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, hr+4, 0, Math.PI*2);
+    ctx.clip();
+    ctx.drawImage(w.headImageEl, -hr-2, -hr-2, (hr+2)*2, (hr+2)*2);
+    ctx.restore();
+    drew = true;
+  }
+  if (!drew){
+    ctx.fillStyle = w.color;
+    ctx.beginPath();
+    ctx.arc(0, 0, hr, 0, Math.PI*2);
+    ctx.fill();
+    // eye
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(hr*0.4, -hr*0.3, hr*0.18, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(hr*0.4, hr*0.3, hr*0.18, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(hr*0.45, -hr*0.3, hr*0.06, 0, Math.PI*2);
+    ctx.arc(hr*0.45, hr*0.3, hr*0.06, 0, Math.PI*2);
+    ctx.fill();
+  }
+  // ring outline always
+  ctx.strokeStyle = w.glow;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, hr+2, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawWormLabel(w){
+  if (w.bubble) return; // hide name when speaking
+  ctx.save();
+  ctx.shadowBlur = 8;
+  ctx.shadowColor = w.glow;
+  ctx.fillStyle = w.glow;
+  ctx.font = '16px VT323, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(w.name, w.x, w.y - 24);
+  ctx.restore();
+}
+
+function wrapText(text, maxW){
+  ctx.font = '20px VT323, monospace';
+  const result = [];
+  for (const para of String(text || '').split('\n')){
+    const words = para.split(' ');
+    let line = '';
+    for (let i=0;i<words.length;i++){
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxW && line){
+        result.push(line);
+        line = words[i];
+      } else line = test;
+    }
+    if (line) result.push(line);
+    if (para === '') result.push('');
+  }
+  return result;
+}
+
+function roundRect(x,y,w,h,r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+function drawBubble(w){
+  if (!w.bubble) return;
+  const text = w.bubble.text.substring(0, w.bubble.charsShown);
+  const lines = wrapText(text, 320);
+  if (lines.length === 0) lines.push('');
+  const padX = 14, padY = 10, lineH = 22;
+  ctx.font = '20px VT323, monospace';
+  const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width), 64);
+  const bw = maxLineW + padX*2;
+  const bh = lines.length * lineH + padY*2;
+  const bx = w.x - bw/2;
+  const by = w.y - 56 - bh;
+  // tail anchor target
+  const tailX = w.x, tailY = w.y - 22;
+  ctx.save();
+  // glow shadow box
+  ctx.shadowBlur = 18;
+  ctx.shadowColor = w.glow;
+  ctx.fillStyle = 'rgba(8,8,22,0.92)';
+  roundRect(bx, by, bw, bh, 10);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = w.glow;
+  ctx.lineWidth = 2;
+  roundRect(bx, by, bw, bh, 10);
+  ctx.stroke();
+  // tail triangle
+  ctx.beginPath();
+  ctx.moveTo(w.x - 10, by + bh);
+  ctx.lineTo(w.x + 10, by + bh);
+  ctx.lineTo(tailX, tailY);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(8,8,22,0.92)';
+  ctx.fill();
+  ctx.strokeStyle = w.glow;
+  ctx.stroke();
+  // mask top of tail joint with box stroke gap
+  ctx.fillStyle = 'rgba(8,8,22,0.92)';
+  ctx.fillRect(w.x - 9, by + bh - 1, 18, 3);
+  // name label
+  ctx.font = '14px VT323, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.shadowBlur = 6;
+  ctx.shadowColor = w.glow;
+  ctx.fillStyle = w.glow;
+  ctx.fillText('▣ ' + w.name.toUpperCase(), w.x, by - 5);
+  // text
+  ctx.shadowBlur = 0;
+  ctx.font = '20px VT323, monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#ffffff';
+  for (let i=0;i<lines.length;i++){
+    ctx.fillText(lines[i], bx + padX, by + padY + i*lineH);
+  }
+  // typing cursor at end
+  if (w.bubble.isTyping && Math.floor(performance.now()/280) % 2 === 0){
+    const lastLine = lines[lines.length-1];
+    const cx = bx + padX + ctx.measureText(lastLine).width + 3;
+    const cy = by + padY + (lines.length-1)*lineH;
+    ctx.fillStyle = w.glow;
+    ctx.fillRect(cx, cy + 4, 8, 16);
+  }
+  ctx.restore();
+}
+
+function drawIntroOutro(){
+  let txt = null;
+  let alpha = 0;
+  if (state.play.state === 'intro'){
+    const d = state.intro.dur || 0.001;
+    const t = state.play.introT / d;
+    // fade in 30%, hold 40%, fade out 30%
+    alpha = t < 0.3 ? (t/0.3) : (t > 0.7 ? (1 - (t-0.7)/0.3) : 1);
+    txt = state.intro.text;
+  } else if (state.play.state === 'outro'){
+    const d = state.outro.dur || 0.001;
+    const t = state.play.outroT / d;
+    alpha = t < 0.3 ? (t/0.3) : (t > 0.7 ? (1 - (t-0.7)/0.3) : 1);
+    txt = state.outro.text;
+  }
+  if (!txt) return;
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalAlpha = clamp(alpha, 0, 1) * 0.75;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,cw,ch);
+  ctx.globalAlpha = clamp(alpha, 0, 1);
+  const lines = String(txt || '').split('\n');
+  const fs = Math.round(Math.min(cw,ch) * 0.06);
+  ctx.font = fs + 'px "Press Start 2P", VT323, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = '#00f0ff';
+  ctx.fillStyle = '#00f0ff';
+  const totalH = lines.length * fs * 1.4;
+  const cy0 = ch/2 - totalH/2 + fs/2;
+  for (let i=0;i<lines.length;i++){
+    ctx.fillText(lines[i], cw/2, cy0 + i * fs * 1.4);
+  }
+  // sub line
+  ctx.font = (fs*0.4) + 'px VT323, monospace';
+  ctx.fillStyle = '#ff2bf2';
+  ctx.shadowColor = '#ff2bf2';
+  const sub = state.play.state === 'intro' ? '◢ NEON BROADCAST ENGAGED ◣' : '◢ END OF TRANSMISSION ◣';
+  ctx.fillText(sub, cw/2, cy0 + lines.length * fs * 1.4 + fs*0.6);
+  ctx.restore();
+}
+
+function drawVignette(){
+  const cw = state.canvas.cw, ch = state.canvas.ch;
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  const g = ctx.createRadialGradient(cw/2, ch/2, Math.min(cw,ch)*0.25, cw/2, ch/2, Math.max(cw,ch)*0.7);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,cw,ch);
+  ctx.restore();
+}
+
+// ============================================================
+//                         STORY ENGINE
+// ============================================================
+function defaultSegment(){
+  return {
+    id: uuid(),
+    wormId: state.worms[0] ? state.worms[0].id : null,
+    text: 'Hello, neon traveler.',
+    typeSpeed: 36,   // ms per char
+    hold: 1.6,       // seconds
+  };
+}
+
+function startStory(){
+  if (!audioReady) ensureAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  state.play.running = true;
+  state.play.paused = false;
+  state.play.state = (state.intro.dur > 0 && (state.intro.text || '').trim()) ? 'intro' : 'dialog';
+  state.play.introT = 0;
+  state.play.outroT = 0;
+  state.play.holdT = 0;
+  state.play.charT = 0;
+  state.play.charIdx = 0;
+  state.play.storyIndex = (state.play.state === 'dialog') ? 0 : -1;
+  state.play.speakerId = null;
+  // clear bubbles
+  for (const w of state.worms) w.bubble = null;
+  state.startedAt = performance.now();
+  state.recElapsed = 0;
+  startBgm();
+  applyAudioVolumes();
+  sfxAction(880, 0.14);
+  toast('Show started', 'ok');
+}
+
+function pauseStory(){
+  if (!state.play.running) return;
+  state.play.paused = !state.play.paused;
+  if (state.play.paused){
+    pauseBgm();
+    toast('Paused', 'warn');
+  } else {
+    startBgm();
+    toast('Resumed', 'ok');
+  }
+}
+
+function stopStory(){
+  state.play.running = false;
+  state.play.paused = false;
+  state.play.state = 'idle';
+  state.play.storyIndex = -1;
+  state.play.speakerId = null;
+  for (const w of state.worms) w.bubble = null;
+  stopBgm();
+  state.camera.shakeAmt = 0;
+  toast('Stopped', 'err');
+  sfxAction(220, 0.18);
+}
+
+function resetStory(){
+  state.play.state = state.play.running ? ((state.intro.dur > 0 && (state.intro.text||'').trim()) ? 'intro' : 'dialog') : 'idle';
+  state.play.introT = 0;
+  state.play.outroT = 0;
+  state.play.holdT = 0;
+  state.play.charT = 0;
+  state.play.charIdx = 0;
+  state.play.storyIndex = (state.play.state === 'dialog') ? 0 : -1;
+  state.play.speakerId = null;
+  for (const w of state.worms) w.bubble = null;
+  toast('Story reset', 'warn');
+}
+
+function activeSegment(){
+  if (state.play.storyIndex < 0) return null;
+  return state.segments[state.play.storyIndex] || null;
+}
+
+function updateStory(dt){
+  if (!state.play.running || state.play.paused) return;
+
+  const ps = state.play;
+  // intro
+  if (ps.state === 'intro'){
+    ps.introT += dt;
+    if (ps.introT >= state.intro.dur){
+      ps.state = state.segments.length ? 'dialog' : 'outro';
+      ps.storyIndex = state.segments.length ? 0 : -1;
+      ps.charIdx = 0;
+      ps.charT = 0;
+      ps.speakerId = null;
+    }
+    return;
+  }
+
+  if (ps.state === 'dialog'){
+    const seg = activeSegment();
+    if (!seg){
+      // no segments at all → outro
+      ps.state = 'outro';
+      ps.outroT = 0;
+      return;
+    }
+    const speaker = state.worms.find(w => w.id === seg.wormId) || state.worms[0];
+    if (!speaker){
+      // skip
+      ps.storyIndex++;
+      if (ps.storyIndex >= state.segments.length){ ps.state = 'outro'; ps.outroT = 0; }
+      return;
+    }
+    // attach bubble
+    if (!speaker.bubble || ps.speakerId !== speaker.id){
+      // wipe other bubbles
+      for (const w of state.worms) if (w !== speaker) w.bubble = null;
+      speaker.bubble = { text: seg.text || '', charsShown: 0, isTyping: true };
+      ps.speakerId = speaker.id;
+      ps.charIdx = 0;
+      ps.charT = 0;
+    }
+    // typing
+    const speedMs = Math.max(8, seg.typeSpeed || 36);
+    ps.charT += dt * 1000;
+    while (ps.charT >= speedMs && ps.charIdx < (seg.text || '').length){
+      ps.charT -= speedMs;
+      ps.charIdx++;
+      speaker.bubble.charsShown = ps.charIdx;
+      const ch = (seg.text || '')[ps.charIdx-1] || '';
+      if (ch !== ' ' && ch !== '\n') sfxBeep();
+    }
+    if (ps.charIdx >= (seg.text || '').length){
+      speaker.bubble.isTyping = false;
+      ps.state = 'hold';
+      ps.holdT = 0;
+    }
+    return;
+  }
+
+  if (ps.state === 'hold'){
+    const seg = activeSegment();
+    ps.holdT += dt;
+    if (!seg || ps.holdT >= (seg.hold || 0)){
+      // clear current speaker bubble
+      const sp = state.worms.find(w => w.id === ps.speakerId);
+      if (sp) sp.bubble = null;
+      ps.storyIndex++;
+      if (ps.storyIndex >= state.segments.length){
+        ps.state = 'outro';
+        ps.outroT = 0;
+        ps.speakerId = null;
+      } else {
+        ps.state = 'dialog';
+        ps.charIdx = 0;
+        ps.charT = 0;
+        ps.speakerId = null;
+      }
+    }
+    return;
+  }
+
+  if (ps.state === 'outro'){
+    ps.outroT += dt;
+    if (ps.outroT >= state.outro.dur){
+      ps.state = 'done';
+    }
+    return;
+  }
+
+  if (ps.state === 'done'){
+    // loop back after a beat
+    ps.holdT += dt;
+    if (ps.holdT > 1.5){
+      ps.holdT = 0;
+      ps.state = (state.intro.dur > 0 && (state.intro.text || '').trim()) ? 'intro' : 'dialog';
+      ps.storyIndex = state.segments.length ? 0 : -1;
+      ps.introT = 0;
+      ps.outroT = 0;
+      ps.charT = 0;
+      ps.charIdx = 0;
+      ps.speakerId = null;
+      for (const w of state.worms) w.bubble = null;
+    }
+  }
+}
+
+// ============================================================
+//                       CAMERA UPDATE
+// ============================================================
+function updateCamera(dt){
+  const c = state.camera;
+  // Determine target
+  if (c.auto && state.play.running && state.play.speakerId){
+    const speaker = state.worms.find(w => w.id === state.play.speakerId);
+    if (speaker){
+      c.targetX = speaker.x;
+      c.targetY = speaker.y;
+    }
+  } else if (state.worms.length){
+    c.targetX = state.canvas.cw/2;
+    c.targetY = state.canvas.ch/2;
+    if (c.auto && state.worms[0]){
+      c.targetX = state.worms[0].x;
+      c.targetY = state.worms[0].y;
+    }
+  }
+  c.x = lerp(c.x, c.targetX, c.speed);
+  c.y = lerp(c.y, c.targetY, c.speed);
+  // Zoom smooth
+  c.zoom = lerp(c.zoom, c.targetZoom, 0.1);
+  // shake decay handled inside cameraTransform
+  // shake trigger on new dialog
+  if (c.shake){
+    if (state.play.state === 'dialog' && c.shakeAmt < 0.5){
+      c.shakeAmt = 4;
+    }
+  } else {
+    c.shakeAmt = 0;
+  }
+}
+
+// ============================================================
+//                       MAIN LOOP
+// ============================================================
+let lastT = performance.now();
+let fpsT = lastT;
+let fpsCount = 0;
+
+function frame(now){
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  fpsCount++;
+  if (now - fpsT >= 500){
+    state.fps = Math.round(fpsCount * 1000 / (now - fpsT));
+    fpsCount = 0;
+    fpsT = now;
+    $('#statFps').textContent = state.fps;
+  }
+
+  // Updates
+  if (!state.play.paused){
+    for (const w of state.worms) updateWorm(w, dt);
+  }
+  updateParticles(dt);
+  updateStory(dt);
+  updateCamera(dt);
+
+  if (state.play.running && !state.play.paused){
+    state.recElapsed += dt;
+  }
+  $('#recLabel').textContent = 'REC ' + fmtTime(state.recElapsed);
+
+  // Progress bar
+  let progress = 0;
+  const total = state.segments.length;
+  const ps = state.play;
+  if (ps.state === 'intro') progress = 0.05;
+  else if (ps.state === 'dialog' || ps.state === 'hold') progress = total ? clamp((ps.storyIndex + (ps.state==='hold'?0.9:0.5)) / total, 0, 1) : 0.5;
+  else if (ps.state === 'outro') progress = 0.97;
+  else if (ps.state === 'done') progress = 1;
+  $('#progressFill').style.width = (progress * 100) + '%';
+
+  // Draw
+  clearCanvas();
+  ctx.save();
+  cameraTransform();
+  drawBackground();
+  drawGrid();
+  drawParticles();
+  // worms back-to-front by Y
+  const sorted = [...state.worms].sort((a,b)=>a.y - b.y);
+  for (const w of sorted) drawWorm(w);
+  for (const w of sorted) drawWormLabel(w);
+  for (const w of sorted) drawBubble(w);
+  ctx.restore();
+  drawVignette();
+  drawIntroOutro();
+
+  // Status
+  $('#statWorms').textContent = state.worms.length;
+  $('#statSeg').textContent = (ps.storyIndex >= 0 ? (ps.storyIndex+1) : '-') + '/' + state.segments.length;
+  $('#statAudio').textContent = audioReady ? (state.audio.theme.toUpperCase()) : 'OFF';
+  $('#statState').textContent = ps.state.toUpperCase();
+  $('#statCam').textContent = state.camera.auto ? 'AUTO' : 'MANUAL';
+
+  requestAnimationFrame(frame);
+}
+
+// ============================================================
+//                       UI RENDERERS
+// ============================================================
+const wormListEl = $('#wormList');
+const segmentListEl = $('#segmentList');
+const imageLibraryEl = $('#imageLibrary');
+const videoLibraryEl = $('#videoLibrary');
+const imageEmptyEl = $('#imageEmpty');
+const videoEmptyEl = $('#videoEmpty');
+const assignTargetSelect = $('#assignTargetSelect');
+
+function avatarHTML(w){
+  if (w.headVideoEl) return '<video muted playsinline loop autoplay src="' + w.headVideoEl.src + '"></video>';
+  if (w.headImageEl) return '<img src="' + w.headImageEl.src + '">';
+  return '<span style="color:'+w.glow+';text-shadow:0 0 6px '+w.glow+'">●</span>';
+}
+
+function renderWormList(){
+  wormListEl.innerHTML = '';
+  for (const w of state.worms){
+    const item = document.createElement('div');
+    item.className = 'worm-item' + (state.selectedWormId === w.id ? ' selected' : '');
+    item.dataset.id = w.id;
+    item.innerHTML = `
+      <div class="worm-avatar" style="color:${w.glow};">${avatarHTML(w)}</div>
+      <div class="worm-fields">
+        <div class="worm-name-row">
+          <div class="colordot" style="background:${w.color};color:${w.glow};"></div>
+          <input class="worm-name-input" data-field="name" value="${escAttr(w.name)}" />
+        </div>
+        <div class="worm-controls">
+          <label>BODY<input type="color" data-field="color" value="${w.color}"></label>
+          <label>GLOW<input type="color" data-field="glow" value="${w.glow}"></label>
+          <label>SIZE<input type="number" data-field="size" min="8" max="220" step="2" value="${w.size}"></label>
+          <label>SPEED<input type="number" data-field="speed" min="0.2" max="8" step="0.1" value="${w.speed}"></label>
+        </div>
+      </div>
+      <div class="worm-actions">
+        <button class="mini" data-act="up">▲</button>
+        <button class="mini" data-act="dn">▼</button>
+        <button class="mini danger" data-act="del">✕</button>
+        <button class="mini purple" data-act="clearhead" title="Clear head media">⌀</button>
+      </div>`;
+    item.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      state.selectedWormId = w.id;
+      renderWormList();
+      renderAssignTarget();
+    });
+    item.querySelectorAll('input[data-field]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const f = inp.dataset.field;
+        if (f === 'name') w.name = inp.value;
+        else if (f === 'color') { w.color = inp.value; item.querySelector('.colordot').style.background = inp.value; }
+        else if (f === 'glow') { w.glow = inp.value; item.querySelector('.colordot').style.color = inp.value; item.querySelector('.worm-avatar').style.color = inp.value; }
+        else if (f === 'size'){ w.size = clamp(parseInt(inp.value)||36, 8, 220); }
+        else if (f === 'speed'){ w.speed = clamp(parseFloat(inp.value)||2.2, 0.2, 8); }
+        renderAssignTarget();
+        renderSegmentList();
+      });
+      inp.addEventListener('click', e => e.stopPropagation());
+    });
+    item.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const a = btn.dataset.act;
+        const idx = state.worms.indexOf(w);
+        if (a === 'up' && idx > 0){ state.worms.splice(idx,1); state.worms.splice(idx-1,0,w); }
+        else if (a === 'dn' && idx < state.worms.length-1){ state.worms.splice(idx,1); state.worms.splice(idx+1,0,w); }
+        else if (a === 'del'){
+          if (state.worms.length <= 1){ toast('Need at least 1 worm', 'warn'); return; }
+          state.worms = state.worms.filter(x => x.id !== w.id);
+          if (state.selectedWormId === w.id) state.selectedWormId = state.worms[0] ? state.worms[0].id : null;
+          state.segments.forEach(s => { if (s.wormId === w.id) s.wormId = state.worms[0] ? state.worms[0].id : null; });
+          renderSegmentList();
+        }
+        else if (a === 'clearhead'){ w.headImageId = null; w.headImageEl = null; w.headVideoId = null; w.headVideoEl = null; toast('Head cleared'); }
+        renderWormList(); renderAssignTarget();
+      });
+    });
+    wormListEl.appendChild(item);
+  }
+}
+
+function renderSegmentList(){
+  segmentListEl.innerHTML = '';
+  state.segments.forEach((seg, i) => {
+    const div = document.createElement('div');
+    const isActive = state.play.running && state.play.state !== 'intro' && state.play.state !== 'outro' && state.play.storyIndex === i;
+    div.className = 'story-segment' + (isActive ? ' active' : '');
+    let opts = '<option value="">— pick worm —</option>';
+    for (const w of state.worms){
+      opts += `<option value="${w.id}" ${w.id===seg.wormId?'selected':''}>${escAttr(w.name)}</option>`;
+    }
+    div.innerHTML = `
+      <div class="story-segment-head">
+        <div class="seg-idx">#${i+1}</div>
+        <select data-field="wormId">${opts}</select>
+      </div>
+      <textarea data-field="text" rows="2" placeholder="Dialogue text...">${escHtml(seg.text)}</textarea>
+      <div class="seg-times">
+        <label>TYPE ms/char<input type="number" data-field="typeSpeed" min="8" max="500" step="2" value="${seg.typeSpeed}"></label>
+        <label>HOLD sec<input type="number" data-field="hold" min="0" max="20" step="0.2" value="${seg.hold}"></label>
+      </div>
+      <div class="story-actions">
+        <button class="mini" data-act="up">▲</button>
+        <button class="mini" data-act="dn">▼</button>
+        <button class="mini warn" data-act="jump">▶ JUMP</button>
+        <button class="mini danger" data-act="del">✕</button>
+      </div>`;
+    div.querySelectorAll('[data-field]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const f = inp.dataset.field;
+        if (f === 'wormId') seg.wormId = inp.value;
+        else if (f === 'text') seg.text = inp.value;
+        else if (f === 'typeSpeed') seg.typeSpeed = clamp(parseInt(inp.value)||36, 8, 500);
+        else if (f === 'hold') seg.hold = clamp(parseFloat(inp.value)||1.5, 0, 20);
+      });
+    });
+    div.querySelectorAll('button[data-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const a = btn.dataset.act;
+        const idx = state.segments.indexOf(seg);
+        if (a === 'up' && idx > 0){ state.segments.splice(idx,1); state.segments.splice(idx-1,0,seg); }
+        else if (a === 'dn' && idx < state.segments.length-1){ state.segments.splice(idx,1); state.segments.splice(idx+1,0,seg); }
+        else if (a === 'del'){ state.segments.splice(idx,1); }
+        else if (a === 'jump'){
+          if (!state.play.running) startStory();
+          state.play.state = 'dialog';
+          state.play.storyIndex = idx;
+          state.play.charIdx = 0;
+          state.play.charT = 0;
+          state.play.speakerId = null;
+          for (const w of state.worms) w.bubble = null;
+        }
+        renderSegmentList();
+      });
+    });
+    segmentListEl.appendChild(div);
+  });
+}
+
+function renderAssignTarget(){
+  assignTargetSelect.innerHTML = '';
+  for (const w of state.worms){
+    const opt = document.createElement('option');
+    opt.value = w.id;
+    opt.textContent = w.name;
+    if (w.id === state.selectedWormId) opt.selected = true;
+    assignTargetSelect.appendChild(opt);
+  }
+}
+
+function renderImageLibrary(){
+  imageLibraryEl.innerHTML = '';
+  imageEmptyEl.style.display = state.images.length ? 'none' : 'block';
+  for (const it of state.images){
+    const tile = document.createElement('div');
+    tile.className = 'media-tile';
+    tile.dataset.id = it.id;
+    tile.innerHTML = `<img src="${it.url}"><span class="badge">IMG</span><span class="del">✕</span>`;
+    tile.addEventListener('click', e => {
+      if (e.target.classList.contains('del')){
+        e.stopPropagation();
+        for (const w of state.worms) if (w.headImageId === it.id){ w.headImageId = null; w.headImageEl = null; }
+        URL.revokeObjectURL(it.url);
+        state.images = state.images.filter(x => x.id !== it.id);
+        renderImageLibrary(); renderWormList();
+        return;
+      }
+      const wormId = assignTargetSelect.value || state.selectedWormId;
+      const w = state.worms.find(x => x.id === wormId);
+      if (!w){ toast('Select a worm first', 'warn'); return; }
+      w.headImageId = it.id; w.headImageEl = it.el;
+      w.headVideoId = null; w.headVideoEl = null;
+      toast('Assigned image to ' + w.name);
+      renderWormList();
+    });
+    imageLibraryEl.appendChild(tile);
+  }
+}
+
+function renderVideoLibrary(){
+  videoLibraryEl.innerHTML = '';
+  videoEmptyEl.style.display = state.videos.length ? 'none' : 'block';
+  for (const it of state.videos){
+    const tile = document.createElement('div');
+    tile.className = 'media-tile';
+    tile.dataset.id = it.id;
+    tile.innerHTML = `<video src="${it.url}" muted playsinline loop autoplay></video><span class="badge">VID</span><span class="del">✕</span>`;
+    tile.addEventListener('click', e => {
+      if (e.target.classList.contains('del')){
+        e.stopPropagation();
+        for (const w of state.worms) if (w.headVideoId === it.id){ w.headVideoId = null; w.headVideoEl = null; }
+        URL.revokeObjectURL(it.url);
+        state.videos = state.videos.filter(x => x.id !== it.id);
+        renderVideoLibrary(); renderWormList();
+        return;
+      }
+      const wormId = assignTargetSelect.value || state.selectedWormId;
+      const w = state.worms.find(x => x.id === wormId);
+      if (!w){ toast('Select a worm first', 'warn'); return; }
+      // build a dedicated playing video element for this worm
+      const v = document.createElement('video');
+      v.src = it.url;
+      v.muted = true; v.loop = true; v.playsInline = true;
+      v.play().catch(()=>{});
+      w.headVideoId = it.id; w.headVideoEl = v;
+      w.headImageId = null; w.headImageEl = null;
+      toast('Assigned video to ' + w.name);
+      renderWormList();
+    });
+    videoLibraryEl.appendChild(tile);
+  }
+}
+
+// HTML escape helpers
+function escAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ============================================================
+//                       INPUT HANDLERS
+// ============================================================
+$('#btnAddWorm').addEventListener('click', () => {
+  if (state.worms.length >= 12){ toast('Max 12 worms', 'warn'); return; }
+  const w = makeWorm();
+  state.worms.push(w);
+  state.selectedWormId = w.id;
+  renderWormList(); renderAssignTarget(); renderSegmentList();
+  toast('+ ' + w.name);
+});
+
+$('#btnAddSegment').addEventListener('click', () => {
+  const s = defaultSegment();
+  if (!s.wormId && state.worms[0]) s.wormId = state.worms[0].id;
+  state.segments.push(s);
+  renderSegmentList();
+  toast('+ segment');
+});
+
+// Bulk image upload
+$('#bulkImages').addEventListener('change', e => {
+  const files = Array.from(e.target.files || []);
+  let count = 0;
+  for (const f of files){
+    if (!/image\/(png|jpe?g|gif|webp)/.test(f.type)) continue;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.src = url;
+    const id = uuid();
+    state.images.push({ id, name: f.name, url, el: img });
+    count++;
+  }
+  renderImageLibrary();
+  if (count) toast('Imported ' + count + ' image(s)', 'ok');
+  e.target.value = '';
+});
+
+$('#bulkVideos').addEventListener('change', e => {
+  const files = Array.from(e.target.files || []);
+  let count = 0;
+  for (const f of files){
+    if (!/video\//.test(f.type)) continue;
+    const url = URL.createObjectURL(f);
+    const v = document.createElement('video');
+    v.src = url; v.muted = true; v.loop = true; v.playsInline = true;
+    v.play().catch(()=>{});
+    const id = uuid();
+    state.videos.push({ id, name: f.name, url, el: v });
+    count++;
+  }
+  renderVideoLibrary();
+  if (count) toast('Imported ' + count + ' video(s)', 'ok');
+  e.target.value = '';
+});
+
+// Background
+$('#bgColor').addEventListener('input', e => state.bg.color = e.target.value);
+$('#bgImage').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (state.bg.imageUrl) URL.revokeObjectURL(state.bg.imageUrl);
+  const url = URL.createObjectURL(f);
+  state.bg.imageUrl = url;
+  const img = new Image();
+  img.onload = () => { state.bg.imageEl = img; toast('Background image loaded'); };
+  img.onerror = () => toast('Background image failed', 'err');
+  img.src = url;
+});
+$('#bgVideo').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (state.bg.videoUrl) URL.revokeObjectURL(state.bg.videoUrl);
+  const url = URL.createObjectURL(f);
+  state.bg.videoUrl = url;
+  const v = document.createElement('video');
+  v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+  v.addEventListener('canplay', () => { state.bg.videoEl = v; v.play().catch(()=>{}); toast('Background video loaded'); });
+  v.addEventListener('error', () => toast('Background video failed', 'err'));
+});
+$('#bgOpacity').addEventListener('input', e => { state.bg.opacity = parseFloat(e.target.value); $('#bgOpacityVal').textContent = state.bg.opacity.toFixed(2); });
+$('#bgGrid').addEventListener('change', e => state.bg.grid = e.target.checked);
+$('#bgParticles').addEventListener('change', e => state.bg.particles = e.target.checked);
+$('#bgClear').addEventListener('click', () => {
+  if (state.bg.imageUrl){ URL.revokeObjectURL(state.bg.imageUrl); state.bg.imageUrl = null; state.bg.imageEl = null; }
+  if (state.bg.videoUrl){ URL.revokeObjectURL(state.bg.videoUrl); state.bg.videoUrl = null; state.bg.videoEl = null; }
+  $('#bgImage').value = ''; $('#bgVideo').value = '';
+  toast('Background media cleared');
+});
+
+// Audio
+$('#bgmTheme').addEventListener('change', e => {
+  state.audio.theme = e.target.value;
+  if (audioReady){
+    if (state.audio.theme === 'custom'){
+      chiptune.stop();
+      if (state.play.running && state.audio.bgmOn && customAudio){ customAudio.currentTime = 0; customAudio.play().catch(()=>{}); }
+    } else {
+      if (customAudio) customAudio.pause();
+      chiptune.setTheme(state.audio.theme);
+      if (state.play.running && state.audio.bgmOn) chiptune.start();
+    }
+  }
+});
+$('#customAudio').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (state.audio.customUrl) URL.revokeObjectURL(state.audio.customUrl);
+  if (customAudio){ try { customAudio.pause(); } catch(_){} }
+  const url = URL.createObjectURL(f);
+  state.audio.customUrl = url;
+  customAudio = new Audio(url);
+  customAudio.loop = true;
+  customAudio.volume = state.audio.bgmVol;
+  customAudio.muted = !state.audio.bgmOn;
+  $('#bgmTheme').value = 'custom';
+  state.audio.theme = 'custom';
+  if (state.play.running && state.audio.bgmOn){
+    if (audioReady) chiptune.stop();
+    customAudio.play().catch(()=>{ toast('Custom audio needs PLAY first', 'warn'); });
+  }
+  toast('Custom audio loaded');
+});
+$('#bgmVol').addEventListener('input', e => { state.audio.bgmVol = parseFloat(e.target.value); $('#bgmVolVal').textContent = state.audio.bgmVol.toFixed(2); applyAudioVolumes(); });
+$('#sfxVol').addEventListener('input', e => { state.audio.sfxVol = parseFloat(e.target.value); $('#sfxVolVal').textContent = state.audio.sfxVol.toFixed(2); applyAudioVolumes(); });
+$('#bgmOn').addEventListener('change', e => { state.audio.bgmOn = e.target.checked; applyAudioVolumes(); if (!e.target.checked) pauseBgm(); else if (state.play.running) startBgm(); });
+$('#sfxOn').addEventListener('change', e => { state.audio.sfxOn = e.target.checked; applyAudioVolumes(); });
+
+// Intro / outro
+$('#introText').addEventListener('input', e => state.intro.text = e.target.value);
+$('#outroText').addEventListener('input', e => state.outro.text = e.target.value);
+$('#introDur').addEventListener('input', e => state.intro.dur = Math.max(0, parseFloat(e.target.value) || 0));
+$('#outroDur').addEventListener('input', e => state.outro.dur = Math.max(0, parseFloat(e.target.value) || 0));
+
+// Camera
+$('#camAuto').addEventListener('change', e => state.camera.auto = e.target.checked);
+$('#camZoom').addEventListener('input', e => { state.camera.targetZoom = parseFloat(e.target.value); $('#camZoomVal').textContent = state.camera.targetZoom.toFixed(2) + 'x'; });
+$('#camSpeed').addEventListener('input', e => { state.camera.speed = parseFloat(e.target.value); $('#camSpeedVal').textContent = state.camera.speed.toFixed(2); });
+$('#camShake').addEventListener('change', e => state.camera.shake = e.target.checked);
+
+// Canvas size
+$('#aspectRatio').addEventListener('change', e => { state.canvas.aspect = e.target.value; applyAspectAndSize(); seedParticles(); });
+$('#canvasWidth').addEventListener('change', e => { state.canvas.width = parseInt(e.target.value, 10); applyAspectAndSize(); seedParticles(); });
+
+// Topbar buttons
+$('#btnPlay').addEventListener('click', () => { ensureAudio(); if (audioCtx.state==='suspended') audioCtx.resume(); if (!state.play.running) startStory(); else if (state.play.paused) pauseStory(); });
+$('#btnPause').addEventListener('click', () => pauseStory());
+$('#btnStop').addEventListener('click', () => stopStory());
+$('#btnReset').addEventListener('click', () => resetStory());
+$('#btnCamToggle').addEventListener('click', () => {
+  state.camera.auto = !state.camera.auto;
+  $('#camAuto').checked = state.camera.auto;
+  $('#btnCamToggle').textContent = '📷 CAM:' + (state.camera.auto ? 'AUTO' : 'MANUAL');
+  toast('Camera ' + (state.camera.auto ? 'AUTO' : 'MANUAL'));
+});
+$('#btnShot').addEventListener('click', () => {
+  try {
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'slither-studio-' + Date.now() + '.png';
+    a.click();
+    toast('Screenshot saved', 'ok');
+    sfxAction(1200, 0.1);
+  } catch(err){ toast('Screenshot failed', 'err'); }
+});
+
+// Export / Import
+$('#btnExport').addEventListener('click', () => {
+  const data = {
+    version: 1,
+    worms: state.worms.map(w => ({ id:w.id, name:w.name, color:w.color, glow:w.glow, size:w.size, speed:w.speed, x:w.x, y:w.y })),
+    segments: state.segments.map(s => ({ id:s.id, wormId:s.wormId, text:s.text, typeSpeed:s.typeSpeed, hold:s.hold })),
+    intro: state.intro, outro: state.outro,
+    bg: { color: state.bg.color, opacity: state.bg.opacity, grid: state.bg.grid, particles: state.bg.particles },
+    audio: { theme: state.audio.theme, bgmVol: state.audio.bgmVol, sfxVol: state.audio.sfxVol, bgmOn: state.audio.bgmOn, sfxOn: state.audio.sfxOn },
+    camera: { auto: state.camera.auto, zoom: state.camera.targetZoom, speed: state.camera.speed, shake: state.camera.shake },
+    canvas: { aspect: state.canvas.aspect, width: state.canvas.width },
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'slither-studio-' + Date.now() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast('Settings exported', 'ok');
+});
+
+$('#btnImport').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const text = await f.text();
+    const data = JSON.parse(text);
+    importSettings(data);
+    toast('Settings imported', 'ok');
+  } catch(err){ console.warn(err); toast('Import failed', 'err'); }
+  e.target.value = '';
+});
+
+function importSettings(data){
+  if (!data || typeof data !== 'object') throw new Error('bad data');
+  // worms
+  if (Array.isArray(data.worms)){
+    state.worms = data.worms.map(d => {
+      const w = makeWorm({ id:d.id, name:d.name, body:d.color, glow:d.glow, size:d.size, speed:d.speed, x:d.x, y:d.y });
+      return w;
+    });
+    state.selectedWormId = state.worms[0] ? state.worms[0].id : null;
+  }
+  // segments
+  if (Array.isArray(data.segments)){
+    state.segments = data.segments.map(d => ({ id:d.id || uuid(), wormId:d.wormId, text:d.text||'', typeSpeed:d.typeSpeed||36, hold:d.hold||1.5 }));
+  }
+  if (data.intro){ state.intro = { text: data.intro.text||'', dur: +data.intro.dur||0 }; }
+  if (data.outro){ state.outro = { text: data.outro.text||'', dur: +data.outro.dur||0 }; }
+  if (data.bg){
+    state.bg.color = data.bg.color || state.bg.color;
+    state.bg.opacity = (data.bg.opacity!=null) ? +data.bg.opacity : state.bg.opacity;
+    state.bg.grid = !!data.bg.grid;
+    state.bg.particles = data.bg.particles !== false;
+  }
+  if (data.audio){
+    state.audio.theme = data.audio.theme || 'adventure';
+    state.audio.bgmVol = (data.audio.bgmVol!=null) ? +data.audio.bgmVol : 0.45;
+    state.audio.sfxVol = (data.audio.sfxVol!=null) ? +data.audio.sfxVol : 0.55;
+    state.audio.bgmOn = data.audio.bgmOn !== false;
+    state.audio.sfxOn = data.audio.sfxOn !== false;
+  }
+  if (data.camera){
+    state.camera.auto = data.camera.auto !== false;
+    state.camera.targetZoom = +data.camera.zoom || 1;
+    state.camera.zoom = state.camera.targetZoom;
+    state.camera.speed = +data.camera.speed || 0.06;
+    state.camera.shake = !!data.camera.shake;
+  }
+  if (data.canvas){
+    state.canvas.aspect = data.canvas.aspect || '16:9';
+    state.canvas.width = +data.canvas.width || 1280;
+  }
+  // sync UI
+  $('#introText').value = state.intro.text;
+  $('#introDur').value = state.intro.dur;
+  $('#outroText').value = state.outro.text;
+  $('#outroDur').value = state.outro.dur;
+  $('#bgColor').value = state.bg.color;
+  $('#bgOpacity').value = state.bg.opacity; $('#bgOpacityVal').textContent = state.bg.opacity.toFixed(2);
+  $('#bgGrid').checked = state.bg.grid;
+  $('#bgParticles').checked = state.bg.particles;
+  $('#bgmTheme').value = state.audio.theme;
+  $('#bgmVol').value = state.audio.bgmVol; $('#bgmVolVal').textContent = state.audio.bgmVol.toFixed(2);
+  $('#sfxVol').value = state.audio.sfxVol; $('#sfxVolVal').textContent = state.audio.sfxVol.toFixed(2);
+  $('#bgmOn').checked = state.audio.bgmOn;
+  $('#sfxOn').checked = state.audio.sfxOn;
+  $('#camAuto').checked = state.camera.auto;
+  $('#camZoom').value = state.camera.targetZoom; $('#camZoomVal').textContent = state.camera.targetZoom.toFixed(2)+'x';
+  $('#camSpeed').value = state.camera.speed; $('#camSpeedVal').textContent = state.camera.speed.toFixed(2);
+  $('#camShake').checked = state.camera.shake;
+  $('#aspectRatio').value = state.canvas.aspect;
+  $('#canvasWidth').value = state.canvas.width;
+  applyAspectAndSize();
+  seedParticles();
+  renderWormList(); renderSegmentList(); renderAssignTarget();
+}
+
+// Mouse wheel on canvas for zoom
+canvasWrap.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? -0.08 : 0.08;
+  state.camera.targetZoom = clamp(state.camera.targetZoom + delta, 0.3, 3);
+  $('#camZoom').value = state.camera.targetZoom;
+  $('#camZoomVal').textContent = state.camera.targetZoom.toFixed(2)+'x';
+}, { passive: false });
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.code === 'Space'){ e.preventDefault(); if (!state.play.running) startStory(); else pauseStory(); }
+  else if (e.key === 'S' || e.key === 's'){ stopStory(); }
+  else if (e.key === 'C' || e.key === 'c'){ state.camera.auto = !state.camera.auto; $('#camAuto').checked = state.camera.auto; $('#btnCamToggle').textContent = '📷 CAM:' + (state.camera.auto ? 'AUTO' : 'MANUAL'); }
+});
+
+// ============================================================
+//                       BOOTSTRAP
+// ============================================================
+function bootstrap(){
+  // default worms
+  state.worms.push(makeWorm({ name:'Slithy', body:'#00f0ff', glow:'#00f0ff', size:42, speed:2.4 }));
+  state.worms.push(makeWorm({ name:'Magenta', body:'#ff2bf2', glow:'#ff2bf2', size:38, speed:2.0 }));
+  state.worms.push(makeWorm({ name:'Buzz', body:'#fff145', glow:'#fff145', size:34, speed:2.6 }));
+  state.selectedWormId = state.worms[0].id;
+
+  // default story
+  state.segments.push({ id:uuid(), wormId:state.worms[0].id, text:'Hey... did you hear that signal?', typeSpeed:38, hold:1.6 });
+  state.segments.push({ id:uuid(), wormId:state.worms[1].id, text:'A neon broadcast from the deep grid.', typeSpeed:34, hold:1.8 });
+  state.segments.push({ id:uuid(), wormId:state.worms[2].id, text:'Bzzzt! I want in! Take me there!', typeSpeed:30, hold:1.8 });
+  state.segments.push({ id:uuid(), wormId:state.worms[0].id, text:'Follow the glow, slither faster.', typeSpeed:36, hold:2.0 });
+  state.segments.push({ id:uuid(), wormId:state.worms[1].id, text:'See you on the other side... 💾', typeSpeed:42, hold:2.2 });
+
+  applyAspectAndSize();
+  seedParticles();
+  renderWormList();
+  renderSegmentList();
+  renderAssignTarget();
+  renderImageLibrary();
+  renderVideoLibrary();
+
+  requestAnimationFrame(now => { lastT = now; fpsT = now; frame(now); });
+}
+
+bootstrap();
+
+// Resize on next ticks (font load may shift layout)
+setTimeout(applyAspectAndSize, 60);
+setTimeout(applyAspectAndSize, 400);
+window.addEventListener('load', applyAspectAndSize);
+
+// Silence unsupported autoplay errors for videos
+window.addEventListener('error', e => {
+  // catch only audio/video autoplay failures silently
+  const m = (e.message||'').toLowerCase();
+  if (m.includes('autoplay') || m.includes('user gesture')) e.preventDefault();
+});
+
+</script>
+</body>
+</html>
